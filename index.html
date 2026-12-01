@@ -29,6 +29,10 @@ input,select{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;fon
 .link span{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-size:16px}
 .yt{background:#ff0000}.tk{background:#000}.likee{background:#ff2d55}.fb{background:#1877f2}.wa{background:#25d366}
 .next{display:block;margin:10px;background:#0a7a3a;color:white;text-align:center;padding:14px;border-radius:10px;text-decoration:none;font-weight:bold;font-size:16px}
+.office-btn{display:block;margin:10px;background:#b91c1c;color:white;text-align:center;padding:14px;border-radius:10px;font-weight:bold;font-size:16px;border:none;width:calc(100% - 20px);cursor:pointer}
+.office-box{background:white;margin:12px 10px;padding:15px;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.1);display:none}
+.office-box h2{text-align:center;color:#b91c1c;font-size:18px;margin-bottom:12px}
+.friend-item{border-bottom:1px solid #eee;padding:10px 0;font-size:14px;line-height:1.6}
 </style>
 </head>
 <body>
@@ -39,10 +43,10 @@ input,select{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;fon
 </div>
 
 <div class="stats">
-<div class="stat"><b>0</b><span>Online</span></div>
+<div class="stat"><b id="onlineCount">0</b><span>Online</span></div>
 <div class="stat"><b>0</b><span>Offline</span></div>
-<div class="stat"><b>0</b><span>Total</span></div>
-<div class="stat"><b>0</b><span>Lifetime Entries</span></div>
+<div class="stat"><b id="totalCount">0</b><span>Total</span></div>
+<div class="stat"><b id="lifeCount">0</b><span>Lifetime Entries</span></div>
 </div>
 
 <div class="photos">
@@ -57,25 +61,80 @@ input,select{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;fon
 <div class="form-box">
 <h2>📝 Entry Form</h2>
 <label>Full Name / پورا نام *</label>
-<input type="text" placeholder="اپنا پورا نام لکھیں">
+<input id="fName" type="text" placeholder="اپنا پورا نام لکھیں">
 <label>شہر / City *</label>
-<input type="text" placeholder="اپنا شہر لکھیں">
+<input id="fCity" type="text" placeholder="اپنا شہر لکھیں">
 <label>WhatsApp Number *</label>
-<input type="tel" placeholder="03xx-xxxxxxx">
+<input id="fNum" type="tel" placeholder="03xx-xxxxxxx">
 <label>Group منتخب کریں *</label>
-<select><option>Lahore Group</option><option>Karachi Group</option><option>Islamabad Group</option><option>Rawalpindi Group</option><option>Faisalabad Group</option><option>Multan Group</option><option>Hyderabad Group</option><option>Peshawar Group</option></select>
-<button class="submit">جمع کریں / Submit ✓</button>
+<select id="fGroup"><option>Lahore Group</option><option>Karachi Group</option><option>Islamabad Group</option><option>Rawalpindi Group</option><option>Faisalabad Group</option><option>Multan Group</option><option>Hyderabad Group</option><option>Peshawar Group</option></select>
+<button class="submit" onclick="saveEntry()">جمع کریں / Submit ✓</button>
+<p id="formMsg" style="text-align:center;color:#0a7a3a;font-weight:bold;margin-top:10px"></p>
 </div>
 
 <div class="links">
-<a class="link" href="#"><span class="yt">▶</span> YouTube دیکھیں</a>
-<a class="link" href="#"><span class="tk">♪</span> TikTok دیکھیں</a>
-<a class="link" href="#"><span class="likee">❤</span> Likee دیکھیں</a>
-<a class="link" href="#"><span class="fb">f</span> Facebook دیکھیں</a>
-<a class="link" href="#"><span class="wa">✆</span> WhatsApp Channel Join کریں</a>
+<a class="link" href="https://youtu.be/TkzQPVKAq28?si=ELFnwt1uJW-nlKQy" target="_blank"><span class="yt">▶</span> YouTube دیکھیں</a>
+<a class="link" href="https://vm.tiktok.com/ZSpW6KGY4/" target="_blank"><span class="tk">♪</span> TikTok دیکھیں</a>
+<a class="link" href="https://l.likee.video/v/CASyuF" target="_blank"><span class="likee">❤</span> Likee دیکھیں</a>
+<a class="link" href="https://www.facebook.com/share/1Fb7XF3a14/" target="_blank"><span class="fb">f</span> Facebook دیکھیں</a>
+<a class="link" href="https://whatsapp.com/channel/0029Vb9SXgn2UPB8BQi6l62x" target="_blank"><span class="wa">✆</span> WhatsApp Channel Join کریں</a>
+</div>
+
+<button class="office-btn" onclick="openOffice()">🔒 Office Room - صرف مالک کے لیے</button>
+
+<div class="office-box" id="officeBox">
+<h2>🔒 Office Room</h2>
+<label>Office Password لکھیں *</label>
+<input id="officePass" type="password" placeholder="Password لکھیں">
+<button class="submit" style="background:#b91c1c" onclick="checkPass()">Office کھولیں</button>
+<div id="officeData" style="display:none;margin-top:15px">
+<h3 style="text-align:center;color:#0a7a3a">کل دوست: <span id="officeTotal">0</span></h3>
+<div id="friendList"></div>
+</div>
 </div>
 
 <a class="next" href="page2.html">Page 2 - Apni WhatsApp Par Jayen ➤</a>
 <br>
+
+<script>
+let friends = JSON.parse(localStorage.getItem('tahafuz_friends') || '[]');
+function updateCounts(){
+  document.getElementById('totalCount').innerText = friends.length;
+  document.getElementById('lifeCount').innerText = friends.length;
+  document.getElementById('onlineCount').innerText = friends.length;
+}
+updateCounts();
+function saveEntry(){
+  let n = document.getElementById('fName').value.trim();
+  let c = document.getElementById('fCity').value.trim();
+  let num = document.getElementById('fNum').value.trim();
+  let g = document.getElementById('fGroup').value;
+  if(!n || !c || !num){ document.getElementById('formMsg').innerText = 'بھائی جان، نام، شہر اور نمبر ضرور لکھیں'; return; }
+  friends.push({name:n, city:c, num:num, group:g, time:new Date().toLocaleString()});
+  localStorage.setItem('tahafuz_friends', JSON.stringify(friends));
+  document.getElementById('formMsg').innerText = 'ماشاءاللہ! آپ کی Entry ہو گئی ہے ✓';
+  document.getElementById('fName').value=''; document.getElementById('fCity').value=''; document.getElementById('fNum').value='';
+  updateCounts();
+}
+function openOffice(){
+  let box = document.getElementById('officeBox');
+  box.style.display = box.style.display === 'block' ? 'none' : 'block';
+  box.scrollIntoView({behavior:'smooth'});
+}
+function checkPass(){
+  let p = document.getElementById('officePass').value;
+  if(p !== '7869281'){ alert('Password غلط ہے'); return; }
+  document.getElementById('officeData').style.display = 'block';
+  document.getElementById('officeTotal').innerText = friends.length;
+  let html = '';
+  if(friends.length === 0){ html = '<p style="text-align:center">ابھی کوئی Entry نہیں آئی</p>'; }
+  else{
+    friends.forEach((f,i)=>{
+      html += '<div class="friend-item"><b>'+(i+1)+'. '+f.name+'</b><br>شہر: '+f.city+' | نمبر: '+f.num+'<br>گروپ: '+f.group+'<br>وقت: '+f.time+'</div>';
+    });
+  }
+  document.getElementById('friendList').innerHTML = html;
+}
+</script>
 </body>
 </html>
