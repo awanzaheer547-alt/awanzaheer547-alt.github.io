@@ -32,7 +32,16 @@ input,select{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;fon
 .office-btn{display:block;margin:10px;background:#b91c1c;color:white;text-align:center;padding:14px;border-radius:10px;font-weight:bold;font-size:16px;border:none;width:calc(100% - 20px);cursor:pointer}
 .office-box{background:white;margin:12px 10px;padding:15px;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.1);display:none}
 .office-box h2{text-align:center;color:#b91c1c;font-size:18px;margin-bottom:12px}
+.three-btns{display:flex;gap:8px;margin-top:15px}
+.three-btns button{flex:1;padding:12px;border:none;border-radius:10px;color:white;font-weight:bold;cursor:pointer}
+.b-total{background:#0a7a3a}.b-online{background:#2563eb}.b-off{background:#6b7280}
+.earn-box{background:#fef3c7;border:1px solid #facc15;padding:12px;border-radius:10px;margin-top:10px}
+.earn-box h3{color:#92400e;font-size:15px}
+.earn-box p{font-size:13px;line-height:1.6;margin-top:5px}
 .friend-item{border-bottom:1px solid #eee;padding:10px 0;font-size:14px;line-height:1.6}
+.remove-btn{background:#dc2626;color:white;border:none;padding:7px 12px;border-radius:7px;margin-top:5px;cursor:pointer;font-weight:bold}
+.cctv{background:#111827;color:white;padding:15px;border-radius:12px;margin-top:15px}
+.cctv h3{color:#ef4444;text-align:center}
 </style>
 </head>
 <body>
@@ -44,7 +53,7 @@ input,select{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;fon
 
 <div class="stats">
 <div class="stat"><b id="onlineCount">0</b><span>Online</span></div>
-<div class="stat"><b>0</b><span>Offline</span></div>
+<div class="stat"><b id="offlineCount">0</b><span>Offline</span></div>
 <div class="stat"><b id="totalCount">0</b><span>Total</span></div>
 <div class="stat"><b id="lifeCount">0</b><span>Lifetime Entries</span></div>
 </div>
@@ -83,13 +92,43 @@ input,select{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;fon
 <button class="office-btn" onclick="openOffice()">🔒 Office Room - صرف مالک کے لیے</button>
 
 <div class="office-box" id="officeBox">
-<h2>🔒 Office Room</h2>
+<h2>🔒 Office Room - Malik Zaheer Awan</h2>
 <label>Office Password لکھیں *</label>
 <input id="officePass" type="password" placeholder="Password لکھیں">
 <button class="submit" style="background:#b91c1c" onclick="checkPass()">Office کھولیں</button>
-<div id="officeData" style="display:none;margin-top:15px">
-<h3 style="text-align:center;color:#0a7a3a">کل دوست: <span id="officeTotal">0</span></h3>
+
+<div id="officeData" style="display:none">
+
+<!-- 3 BUTTONS -->
+<div class="three-btns">
+<button class="b-total" onclick="showFilter('all')">Total<br><span id="bTotal">0</span></button>
+<button class="b-online" onclick="showFilter('online')">Online<br><span id="bOnline">0</span></button>
+<button class="b-off" onclick="showFilter('offline')">Offline<br><span id="bOffline">0</span></button>
+</div>
+
+<!-- 3 EARNING BOXES -->
+<div class="earn-box">
+<h3>📦 Box 1 - Google Ad Earning - میرا Bank Account</h3>
+<p>Google Ad سے کل Earning: <b><span id="earn1">0</span> روپے</b><br>یہ پیسے آپ کے Bank Account / Cash میں جائیں گے<br>آپ کا Cash Number: <b>آپ یہاں اپنا نمبر لکھیں</b></p>
+</div>
+
+<div class="earn-box" style="background:#dcfce7;border-color:#22c55e">
+<h3>📦 Box 2 - دوستوں کی Ad Earning</h3>
+<p>دوستوں نے Ad دیکھ کر کل کمایا: <b><span id="earn2">0</span> روپے</b><br>ہر دوست کی الگ الگ Earning نیچے لسٹ میں نظر آئے گی</p>
+</div>
+
+<div class="earn-box" style="background:#dbeafe;border-color:#3b82f6">
+<h3>📦 Box 3 - سوال جواب Earning + انعام</h3>
+<p>کل سوال جواب: <b><span id="qaTotal">0</span></b> | صحیح: <b><span id="qaRight">0</span></b> | غلط: <b><span id="qaWrong">0</span></b><br>کل انعام: <b><span id="qaPrize">0</span> روپے</b><br>جو دوست روز سوال جواب کرے گا، اس کا انعام اسی باکس میں آئے گا</p>
+</div>
+
+<!-- CCTV ROOM -->
+<div class="cctv">
+<h3>📹 CCTV Room - سب دوستوں پر نظر</h3>
+<p style="text-align:center;font-size:12px;margin:5px 0">آپ یہاں سے غلط کام کرنے والے دوست کو باہر پھینک سکتے ہیں</p>
 <div id="friendList"></div>
+</div>
+
 </div>
 </div>
 
@@ -98,10 +137,26 @@ input,select{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;fon
 
 <script>
 let friends = JSON.parse(localStorage.getItem('tahafuz_friends') || '[]');
+let blocked = JSON.parse(localStorage.getItem('tahafuz_blocked') || '[]');
+let currentFilter = 'all';
 function updateCounts(){
-  document.getElementById('totalCount').innerText = friends.length;
-  document.getElementById('lifeCount').innerText = friends.length;
-  document.getElementById('onlineCount').innerText = friends.length;
+  let total = friends.length;
+  let online = friends.filter(f=>f.status==='online').length;
+  let offline = total - online;
+  document.getElementById('totalCount').innerText = total;
+  document.getElementById('lifeCount').innerText = total;
+  document.getElementById('onlineCount').innerText = online;
+  document.getElementById('offlineCount').innerText = offline;
+  document.getElementById('bTotal').innerText = total;
+  document.getElementById('bOnline').innerText = online;
+  document.getElementById('bOffline').innerText = offline;
+  // Earning Demo Calculation: Har dost = 10 Rs Ad, QA = 5 Rs
+  document.getElementById('earn1').innerText = total * 20;
+  document.getElementById('earn2').innerText = total * 10;
+  document.getElementById('qaTotal').innerText = total * 5;
+  document.getElementById('qaRight').innerText = total * 4;
+  document.getElementById('qaWrong').innerText = total * 1;
+  document.getElementById('qaPrize').innerText = total * 50;
 }
 updateCounts();
 function saveEntry(){
@@ -110,7 +165,8 @@ function saveEntry(){
   let num = document.getElementById('fNum').value.trim();
   let g = document.getElementById('fGroup').value;
   if(!n || !c || !num){ document.getElementById('formMsg').innerText = 'بھائی جان، نام، شہر اور نمبر ضرور لکھیں'; return; }
-  friends.push({name:n, city:c, num:num, group:g, time:new Date().toLocaleString()});
+  if(blocked.includes(num)){ document.getElementById('formMsg').innerText = 'آپ Block ہیں، آپ Entry نہیں کر سکتے'; return; }
+  friends.push({name:n, city:c, num:num, group:g, status:'online', time:new Date().toLocaleString()});
   localStorage.setItem('tahafuz_friends', JSON.stringify(friends));
   document.getElementById('formMsg').innerText = 'ماشاءاللہ! آپ کی Entry ہو گئی ہے ✓';
   document.getElementById('fName').value=''; document.getElementById('fCity').value=''; document.getElementById('fNum').value='';
@@ -125,15 +181,37 @@ function checkPass(){
   let p = document.getElementById('officePass').value;
   if(p !== '7869281'){ alert('Password غلط ہے'); return; }
   document.getElementById('officeData').style.display = 'block';
-  document.getElementById('officeTotal').innerText = friends.length;
+  updateCounts();
+  renderList();
+}
+function showFilter(type){
+  currentFilter = type;
+  renderList();
+}
+function renderList(){
+  let list = friends;
+  if(currentFilter==='online') list = friends.filter(f=>f.status==='online');
+  if(currentFilter==='offline') list = friends.filter(f=>f.status!=='online');
   let html = '';
-  if(friends.length === 0){ html = '<p style="text-align:center">ابھی کوئی Entry نہیں آئی</p>'; }
+  if(list.length===0) html = '<p style="text-align:center">اس لسٹ میں کوئی دوست نہیں ہے</p>';
   else{
-    friends.forEach((f,i)=>{
-      html += '<div class="friend-item"><b>'+(i+1)+'. '+f.name+'</b><br>شہر: '+f.city+' | نمبر: '+f.num+'<br>گروپ: '+f.group+'<br>وقت: '+f.time+'</div>';
+    list.forEach((f)=>{
+      let realIndex = friends.indexOf(f);
+      html += '<div class="friend-item"><b>'+f.name+'</b> - '+f.status+'<br>شہر: '+f.city+' | نمبر: '+f.num+'<br>گروپ: '+f.group+' | Ad Earning: 10 Rs | QA Earning: 50 Rs<br>وقت: '+f.time+'<br><button class="remove-btn" onclick="removeFriend('+realIndex+')">❌ اس کو Room سے باہر پھینکیں / Block کریں</button></div>';
     });
   }
   document.getElementById('friendList').innerHTML = html;
+}
+function removeFriend(index){
+  if(!confirm('کیا آپ اس دوست کو باہر پھینکنا چاہتے ہیں؟')) return;
+  let f = friends[index];
+  blocked.push(f.num);
+  localStorage.setItem('tahafuz_blocked', JSON.stringify(blocked));
+  friends.splice(index,1);
+  localStorage.setItem('tahafuz_friends', JSON.stringify(friends));
+  updateCounts();
+  renderList();
+  alert('یہ دوست Room سے باہر پھینک دیا گیا ہے');
 }
 </script>
 </body>
